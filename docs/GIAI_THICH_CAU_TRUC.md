@@ -79,7 +79,7 @@ Hàm `request(path, options)` là lớp gọi API dùng chung:
 - `useEffect`: khi có token, gọi `/auth/me` để khôi phục phiên sau khi tải lại trang.
 - `login`: gửi email/password, lưu token và thông tin user.
 - `register`: tạo tài khoản mới.
-- `acceptSession`: nhận JWT từ luồng Google/Facebook hoặc xác minh OTP và lưu phiên.
+- `acceptSession`: nhận JWT từ luồng đăng nhập Google/Facebook và lưu phiên.
 - `updateCurrentUser`: đồng bộ hồ sơ sau khi liên kết thêm phương thức đăng nhập.
 - `updateProfile`: cập nhật tên.
 - `logout`: xóa token và user khỏi state/localStorage.
@@ -134,11 +134,11 @@ Hiển thị thông tin sự kiện, kiểm tra trạng thái đăng ký hiện 
 
 ### `client/src/pages/Auth.jsx`
 
-Có hai chế độ đăng ký/đăng nhập và hai tab phương thức Email/Số điện thoại. Email dùng mật khẩu có nút Eye/EyeOff để hiện/ẩn; Google Identity Services dùng ID token, Facebook SDK dùng access token, điện thoại dùng OTP SMS. `event.preventDefault()` ngăn tải lại trang; `async/await` đợi API. Các provider yêu cầu credentials thực tế.
+Có hai chế độ đăng ký/đăng nhập. Đăng ký dùng email và mật khẩu; đăng nhập hỗ trợ email hoặc số điện thoại cùng mật khẩu. Google Identity Services dùng ID token, Facebook SDK dùng access token. `event.preventDefault()` ngăn tải lại trang; `async/await` đợi API. Google/Facebook yêu cầu credentials thực tế.
 
 ### `client/src/pages/Profile.jsx`
 
-Cho phép xem hồ sơ và provider đã liên kết, cập nhật tên, liên kết số điện thoại bằng OTP và liên kết Google/Facebook vào tài khoản đang đăng nhập.
+Cho phép xem hồ sơ và provider đã liên kết, cập nhật tên, liên kết Google/Facebook vào tài khoản đang đăng nhập.
 
 ### `client/src/pages/MyActivities.jsx`
 
@@ -230,8 +230,7 @@ Schema sự kiện: tiêu đề, mô tả, danh mục, địa điểm, thời gi
 - `POST /register`, `POST /login`: đăng ký/đăng nhập email, hash/so sánh password bằng bcrypt.
 - `POST /google`: nhận Google ID token và xác minh audience/email ở backend.
 - `POST /facebook`: xác minh Facebook access token và App ID ở backend.
-- `POST /phone/send-otp`, `/phone/verify-otp`: gửi/kiểm tra OTP SMS qua Twilio Verify, phân biệt intent đăng ký và đăng nhập.
-- Các route `/google/link`, `/facebook/link`, `/phone/link/*`: liên kết provider vào tài khoản hiện tại.
+- Các route `/google/link`, `/facebook/link`: liên kết provider vào tài khoản hiện tại.
 - `GET /me`: trả hồ sơ hiện tại.
 - `PATCH /me`: sửa tên.
 - `GET /me/summary`: lấy Membership và sự kiện tương lai của user.
@@ -352,21 +351,19 @@ Hiển thị hồ sơ của tài khoản hiện tại, thời gian gửi, trạn
 
 - `/google`: nhận Google ID token; `OAuth2Client.verifyIdToken()` xác minh chữ ký, hạn token và audience; backend kiểm tra tiếp `email_verified`.
 - `/facebook`: xác minh access token với Graph API; kiểm tra token thuộc đúng Facebook App.
-- `/phone/send-otp`, `/phone/verify-otp`: gọi Twilio Verify; nhận `intent=register|login` để tách đăng ký và đăng nhập, kiểm tra tài khoản trước khi gửi OTP; OTP không được tự sinh hoặc xác nhận giả trong ứng dụng.
 - `/google/link`, `/facebook/link`: liên kết tài khoản mạng xã hội vào tài khoản hiện đang đăng nhập.
-- `/phone/link/send-otp`, `/phone/link/verify-otp`: xác minh và gắn số điện thoại vào tài khoản hiện tại.
 
 ## `client/src/pages/Auth.jsx`
 
-Có hai tab Email và Số điện thoại. Trường mật khẩu chuyển `type` giữa `password` và `text` theo trạng thái `showPassword`; nút con mắt có `aria-label`. Google Identity Services trả ID token và backend xác minh bằng `google-auth-library`; Facebook SDK trả access token; số điện thoại gửi và xác minh OTP. UI chỉ hiển thị trạng thái chưa cấu hình khi thiếu Client ID/App ID; backend trả 503 nếu thiếu credentials của nhà cung cấp.
+Đăng ký dùng email; đăng nhập dùng email hoặc số điện thoại cùng mật khẩu. Trường mật khẩu chuyển `type` giữa `password` và `text` theo trạng thái `showPassword`; nút con mắt có `aria-label`. Google Identity Services trả ID token và backend xác minh bằng `google-auth-library`; Facebook SDK trả access token. UI chỉ hiển thị trạng thái chưa cấu hình khi thiếu Client ID/App ID; backend trả 503 nếu thiếu credentials của nhà cung cấp.
 
 ## `client/src/pages/Profile.jsx`
 
-Người dùng xem các phương thức đã liên kết, cập nhật tên, liên kết số điện thoại bằng OTP và liên kết Google/Facebook khi đã đăng nhập. Việc liên kết Google/Facebook kiểm tra ID/access token ở backend, không nhận `providerId` do client tự khai báo.
+Người dùng xem các phương thức đã liên kết, cập nhật tên và liên kết Google/Facebook khi đã đăng nhập. Việc liên kết Google/Facebook kiểm tra ID/access token ở backend, không nhận `providerId` do client tự khai báo.
 
 ## `client/src/context/AuthContext.jsx`
 
-`acceptSession` nhận token sau OAuth hoặc xác minh OTP, lưu token, cập nhật user và đánh dấu phiên đăng nhập sẵn sàng. `updateCurrentUser` đồng bộ hồ sơ sau khi liên kết thêm phương thức đăng nhập.
+`acceptSession` nhận token sau OAuth, lưu token, cập nhật user và đánh dấu phiên đăng nhập sẵn sàng. `updateCurrentUser` đồng bộ hồ sơ sau khi liên kết thêm phương thức đăng nhập.
 
 ## Tách quyền hệ thống và quyền CLB
 

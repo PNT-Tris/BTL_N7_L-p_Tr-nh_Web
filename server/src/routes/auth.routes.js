@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import rateLimit from 'express-rate-limit';
 import { OAuth2Client } from 'google-auth-library';
 import User from '../models/User.js';
 import Membership from '../models/Membership.js';
@@ -27,7 +26,6 @@ const publicUser = (user) => {
 const sessionResponse = (user) => ({ token: makeToken(user._id), user: publicUser(user) });
 const normalizePhone = (value) => String(value || '').trim().replace(/[\s()-]/g, '');
 const validPhone = (phone) => /^\+[1-9]\d{7,14}$/.test(phone);
-const otpLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Bạn đã yêu cầu OTP quá nhiều lần. Vui lòng thử lại sau 15 phút.' } });
 
 async function verifyGoogleIdToken(credential) {
   try {
@@ -45,35 +43,6 @@ async function verifyGoogleIdToken(credential) {
     if (cause.status) throw cause;
     const error = new Error('Không thể xác minh Google ID token. Token có thể không hợp lệ hoặc đã hết hạn.'); error.status = 401; throw error;
   }
-}
-
-async function sendTwilioOtp(phone) {
-  const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID } = process.env;
-  if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_VERIFY_SERVICE_SID) {
-    const error = new Error('Đăng nhập số điện thoại chưa được cấu hình. Quản trị viên cần thiết lập Twilio Verify trong server/.env.');
-    error.status = 503; throw error;
-  }
-  const url = `https://verify.twilio.com/v2/Services/${TWILIO_VERIFY_SERVICE_SID}/Verifications`;
-  const body = new URLSearchParams({ To: phone, Channel: 'sms' });
-  const auth = Buffer.from(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`).toString('base64');
-  const response = await fetch(url, { method: 'POST', headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body });
-  const data = await response.json();
-  if (!response.ok) { const error = new Error(data.message || 'Không thể gửi mã OTP.'); error.status = response.status === 429 ? 429 : 502; throw error; }
-  return data;
-}
-
-async function verifyTwilioOtp(phone, code) {
-  const { TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID } = process.env;
-  if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_VERIFY_SERVICE_SID) {
-    const error = new Error('Đăng nhập số điện thoại chưa được cấu hình Twilio Verify.'); error.status = 503; throw error;
-  }
-  const url = `https://verify.twilio.com/v2/Services/${TWILIO_VERIFY_SERVICE_SID}/VerificationCheck`;
-  const body = new URLSearchParams({ To: phone, Code: String(code || '').trim() });
-  const auth = Buffer.from(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`).toString('base64');
-  const response = await fetch(url, { method: 'POST', headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body });
-  const data = await response.json();
-  if (!response.ok || data.status !== 'approved') return false;
-  return true;
 }
 
 async function findOrCreateSocialUser({ provider, providerId, email, name, avatar }) {
@@ -153,75 +122,6 @@ router.post('/facebook', async (req, res, next) => {
     if (!profileResponse.ok || !profile.id || !profile.email) return res.status(400).json({ message: 'Facebook không cung cấp email. Hãy cấp quyền email hoặc dùng phương thức khác.' });
     const user = await findOrCreateSocialUser({ provider: 'facebook', providerId: profile.id, email: profile.email, name: profile.name, avatar: profile.picture?.data?.url });
     res.json(sessionResponse(user));
-  } catch (error) { next(error); }
-});
-
-router.post('/phone/send-otp', otpLimiter, async (req, res, next) => {
-  try {
-    const phone = normalizePhone(req.body.phone);
-    const intent = req.body.intent === 'register' ? 'register' : 'login';
-    if (!validPhone(phone)) return res.status(400).json({ message: 'Nhập số điện thoại theo định dạng quốc tế, ví dụ +84901234567.' });
-    const existingUser = await User.findOne({ phone }).select('_id');
-    if (intent === 'login' && !existingUser) return res.status(404).json({ message: 'Số điện thoại chưa có tài khoản. Hãy chuyển sang tab Đăng ký để tạo tài khoản mới.' });
-    if (intent === 'register' && existingUser) return res.status(409).json({ message: 'Số điện thoại đã có tài khoản. Hãy chuyển sang tab Đăng nhập.' });
-    await sendTwilioOtp(phone);
-    res.json({ message: intent === 'register' ? 'Mã OTP đăng ký đã được gửi qua SMS.' : 'Mã OTP đăng nhập đã được gửi qua SMS.' });
-  } catch (error) { next(error); }
-});
-
-router.post('/phone/verify-otp', otpLimiter, async (req, res, next) => {
-  try {
-    const phone = normalizePhone(req.body.phone);
-    const code = String(req.body.code || '').trim();
-    const name = String(req.body.name || '').trim();
-    const password = String(req.body.password || '');
-    const intent = req.body.intent === 'register' ? 'register' : 'login';
-    if (!validPhone(phone) || !/^\d{4,10}$/.test(code)) return res.status(400).json({ message: 'Số điện thoại hoặc mã OTP không hợp lệ.' });
-    if (password && password.length < 8) return res.status(400).json({ message: 'Mật khẩu phải có ít nhất 8 ký tự.' });
-    let user = await User.findOne({ phone });
-    if (intent === 'login' && !user) return res.status(404).json({ message: 'Số điện thoại chưa có tài khoản. Hãy chuyển sang tab Đăng ký.' });
-    if (intent === 'register' && user) return res.status(409).json({ message: 'Số điện thoại đã có tài khoản. Hãy chuyển sang tab Đăng nhập.' });
-    if (!await verifyTwilioOtp(phone, code)) return res.status(401).json({ message: 'Mã OTP không đúng hoặc đã hết hạn.' });
-    user = await User.findOne({ phone });
-    if (!user) {
-      const safeName = name.length >= 2 ? name.slice(0, 80) : `Thành viên ${phone.slice(-4)}`;
-      const internalEmail = `phone.${phone.replace(/\D/g, '')}@phone.clubhub.invalid`;
-      const userData = { name: safeName, email: internalEmail, phone, authProviders: ['phone'] };
-      if (intent === 'register' && password) {
-        userData.password = await bcrypt.hash(password, 12);
-        userData.authProviders.push('password');
-      }
-      user = await User.create(userData);
-    } else {
-      user.authProviders = [...new Set([...(user.authProviders || []), 'phone'])];
-      await user.save();
-    }
-    res.json(sessionResponse(user));
-  } catch (error) { next(error); }
-});
-
-// Liên kết số điện thoại đã xác minh vào tài khoản hiện tại.
-router.post('/phone/link/send-otp', protect, otpLimiter, async (req, res, next) => {
-  try {
-    const phone = normalizePhone(req.body.phone);
-    if (!validPhone(phone)) return res.status(400).json({ message: 'Số điện thoại phải ở định dạng quốc tế, ví dụ +84901234567.' });
-    if (await User.findOne({ phone, _id: { $ne: req.user._id } })) return res.status(409).json({ message: 'Số điện thoại này đã được liên kết với tài khoản khác.' });
-    await sendTwilioOtp(phone);
-    res.json({ message: 'Đã gửi mã xác minh để liên kết số điện thoại.' });
-  } catch (error) { next(error); }
-});
-
-router.post('/phone/link/verify-otp', protect, otpLimiter, async (req, res, next) => {
-  try {
-    const phone = normalizePhone(req.body.phone);
-    const code = String(req.body.code || '').trim();
-    if (!validPhone(phone) || !/^\d{4,10}$/.test(code)) return res.status(400).json({ message: 'Số điện thoại hoặc mã OTP không hợp lệ.' });
-    if (!await verifyTwilioOtp(phone, code)) return res.status(401).json({ message: 'Mã OTP không đúng hoặc đã hết hạn.' });
-    if (await User.findOne({ phone, _id: { $ne: req.user._id } })) return res.status(409).json({ message: 'Số điện thoại này đã được liên kết với tài khoản khác.' });
-    req.user.phone = phone;
-    req.user.authProviders = [...new Set([...(req.user.authProviders || []), 'phone'])];
-    await req.user.save();
-    res.json({ message: 'Đã liên kết số điện thoại.', user: publicUser(req.user) });
   } catch (error) { next(error); }
 });
 

@@ -86,15 +86,15 @@ Các kiểm tra cú pháp ở trên không thay thế cho kiểm thử tích h�
 - Email/mật khẩu: giữ bcrypt.
 - Google: dùng Google Identity Services phía client và kiểm tra ID token/audience/email_verified tại backend.
 - Facebook: dùng Facebook SDK phía client; backend debug token và xác nhận App ID qua Graph API.
-- Điện thoại: dùng Twilio Verify gửi SMS OTP và chỉ đăng nhập/tạo tài khoản khi mã được xác minh.
-- Hồ sơ tài khoản: liên kết số điện thoại qua OTP, Google và Facebook qua OAuth/SDK khi đã đăng nhập.
+- Đăng nhập số điện thoại bằng mật khẩu được hỗ trợ cho tài khoản hiện có; đăng ký và liên kết số điện thoại mới không còn được hỗ trợ.
+- Hồ sơ tài khoản: liên kết Google và Facebook qua OAuth/SDK khi đã đăng nhập.
 - Mật khẩu có nút hiện/ẩn; mật khẩu vẫn được gửi qua HTTPS trong production và hash bằng bcrypt ở máy chủ.
 
 ### Kiểm tra thực hiện
 - Đã chạy `node --check` cho các file backend JavaScript.
 - Đã transpile cú pháp JavaScript/JSX frontend bằng TypeScript transpile API.
 - Đã rà soát import tương đối của frontend.
-- Chưa chạy build Vite và kiểm thử tích hợp Google/Facebook/Twilio/MongoDB trong môi trường này do chưa cài dependencies và chưa có thông tin credentials thực tế. Cần thực hiện các bước cấu hình trong README trên máy chạy dự án.
+- Chưa chạy build Vite và kiểm thử tích hợp Google/Facebook/MongoDB trong môi trường này do chưa cài dependencies và chưa có thông tin credentials thực tế. Cần thực hiện các bước cấu hình trong README trên máy chạy dự án.
 
 
 ## 4. Bổ sung V3.1 cho hồ sơ thành lập CLB
@@ -104,14 +104,14 @@ Các kiểm tra cú pháp ở trên không thay thế cho kiểm thử tích h�
 - Chuẩn hóa dữ liệu allowlist trước khi ghi ClubApplication, không nhận các trường hệ thống như `status`, `reviewedBy`, `createdClub` từ request của người dùng.
 - Khi duyệt, sao chép kế hoạch và đội ngũ sáng lập vào Club để hồ sơ được công khai đầy đủ sau khi duyệt. API công khai loại bỏ email/số điện thoại cá nhân của từng thành viên sáng lập; Admin mới xem được dữ liệu liên hệ đầy đủ trong hồ sơ xét duyệt.
 - Khi từ chối hồ sơ, Admin phải ghi lý do; ghi chú bị giới hạn 1.500 ký tự.
-- Kiểm tra cú pháp Node backend và phân tích cú pháp JSX/import frontend sau thay đổi. Chưa chạy được Vite build hoặc kiểm thử tích hợp do npm registry không truy cập được và chưa có dịch vụ MongoDB/OAuth/Twilio cấu hình.
+- Kiểm tra cú pháp Node backend và phân tích cú pháp JSX/import frontend sau thay đổi. Chưa chạy được Vite build hoặc kiểm thử tích hợp do npm registry không truy cập được và chưa có dịch vụ MongoDB/OAuth cấu hình.
 
 
 ## Bổ sung V3.2: xác thực đa phương thức và vai trò Admin theo phạm vi
 
-- Trang xác thực có đăng nhập/đăng ký bằng email + mật khẩu (nút con mắt hiện/ẩn), Google Identity Services, Facebook Login và số điện thoại xác minh OTP SMS qua Twilio Verify.
-- Tài khoản có thể liên kết thêm Google, Facebook hoặc số điện thoại trong Hồ sơ cá nhân. ID/access token được xác minh ở backend; không nhận ID mạng xã hội từ client để tự nhận dạng.
-- Google/Facebook/Twilio chưa thể kiểm thử tích hợp vì cần Client ID/App ID/Secret và tài khoản dịch vụ thực của chủ dự án. Khi chưa cấu hình, UI thể hiện trạng thái chưa khả dụng thay vì giả lập đăng nhập.
+- Trang xác thực có đăng ký bằng email/mật khẩu, đăng nhập bằng email hoặc số điện thoại/mật khẩu (nút con mắt hiện/ẩn), Google Identity Services và Facebook Login.
+- Tài khoản có thể liên kết thêm Google hoặc Facebook trong Hồ sơ cá nhân. ID/access token được xác minh ở backend; không nhận ID mạng xã hội từ client để tự nhận dạng.
+- Google/Facebook chưa thể kiểm thử tích hợp vì cần Client ID/App ID/Secret của chủ dự án. Khi chưa cấu hình, UI thể hiện trạng thái chưa khả dụng thay vì giả lập đăng nhập.
 - Tách quyền `User.role=admin` (Admin toàn website) khỏi `Membership.role=owner` (Chủ nhiệm/Admin của một CLB). Người gửi hồ sơ được duyệt trở thành Chủ nhiệm CLB tương ứng, không được nâng thành Admin toàn website.
 - Thêm guide `docs/CAU_HINH_DANG_NHAP.md` hướng dẫn tạo credentials và đặt biến môi trường.
 
@@ -120,4 +120,4 @@ Các kiểm tra cú pháp ở trên không thay thế cho kiểm thử tích h�
 
 - Cập nhật `vite` lên `^8.3.5` và `@vitejs/plugin-react` lên `^6.2.1`; yêu cầu Node.js 22.12+ hoặc 20.19+.
 - Chạy lại kiểm tra cú pháp: 16 file backend, 20 file frontend/config, 52 import tương đối, 287 rule CSS; không phát hiện lỗi parse hoặc import thiếu.
-- Không tuyên bố build hoặc E2E thành công do npm registry không truy cập được trong môi trường đóng gói và không có MongoDB/credentials Google, Facebook, Twilio để kiểm thử tích hợp.
+- Không tuyên bố kiểm thử tích hợp hoặc E2E thành công do không có MongoDB/credentials Google và Facebook.

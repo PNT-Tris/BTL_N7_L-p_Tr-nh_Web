@@ -13,9 +13,9 @@ Tài liệu này dùng sau khi cài dependency, chạy MongoDB và cấu hình p
 | A5 | Đăng nhập đúng | API trả JWT; header chuyển sang trạng thái đã đăng nhập |
 | A6 | Đăng nhập Google sau khi cấu hình Client ID | GIS trả ID token; backend xác minh chữ ký/audience/email; user nhận JWT ClubHub |
 | A7 | Đăng nhập Facebook sau khi cấu hình App ID/Secret | Backend kiểm tra access token thuộc đúng Facebook App; hồ sơ được tạo/đọc nếu có email |
-| A8 | Chọn đăng ký bằng số điện thoại chưa tồn tại | Gửi OTP; chỉ sau khi OTP được Twilio xác nhận `approved` mới tạo user |
-| A9 | Chọn đăng nhập bằng số điện thoại chưa đăng ký | API trả 404, hướng dẫn chuyển sang đăng ký; không gửi OTP đăng nhập |
-| A10 | Liên kết thêm số điện thoại/Google/Facebook trong trang Cá nhân | Provider được thêm vào `authProviders`; không thể liên kết provider đã thuộc tài khoản khác |
+| A8 | Đăng ký mới bằng số điện thoại | Không có phương thức đăng ký này; đăng ký bằng email và mật khẩu |
+| A9 | Đăng nhập tài khoản hiện có bằng số điện thoại và mật khẩu | API xác thực thông tin; đăng nhập sai trả 401 |
+| A10 | Liên kết thêm Google/Facebook trong trang Cá nhân | Provider được thêm vào `authProviders`; không thể liên kết provider đã thuộc tài khoản khác |
 
 ## B. Xin thành lập câu lạc bộ
 
@@ -66,9 +66,8 @@ Tài liệu này dùng sau khi cài dependency, chạy MongoDB và cấu hình p
 
 - [ ] Thay `JWT_SECRET` bằng chuỗi ngẫu nhiên riêng, dài tối thiểu 32 ký tự.
 - [ ] Thay mật khẩu Admin seed mặc định; không sử dụng tài khoản demo công khai.
-- [ ] Không commit `.env`; không đưa `FACEBOOK_APP_SECRET`/Twilio Auth Token vào frontend.
+- [ ] Không commit `.env`; không đưa `FACEBOOK_APP_SECRET` vào frontend.
 - [ ] Đặt `CLIENT_URL` đúng domain frontend và bật HTTPS.
 - [ ] Cấu hình Google/Facebook domain production; kiểm tra chế độ development/live và quyền provider.
-- [ ] Kiểm tra giới hạn gửi OTP, chống SMS abuse và chi phí Twilio.
 - [ ] Sao lưu MongoDB trước khi migration hoặc xóa dữ liệu.
 - [ ] Chạy `npm.cmd run check`, `npm.cmd run build` và toàn bộ kịch bản ở trên trên máy có dependency/MongoDB thật.

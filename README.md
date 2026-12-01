@@ -7,8 +7,9 @@ ClubHub là ứng dụng web Fullstack dành cho môi trường câu lạc bộ 
 - `docs/BAO_CAO_RA_SOAT.md`: lỗi bản đầu, thay đổi đã thực hiện và trạng thái kiểm thử.
 - `docs/GIAI_THICH_CAU_TRUC.md`: giải thích từng file, các lệnh quan trọng và luồng nghiệp vụ để ôn tập/bảo vệ.
 - `docs/QUY_TRINH_THANH_LAP_CLB.md`: điều kiện, luồng phê duyệt và phân quyền thành lập CLB.
-- `docs/CAU_HINH_DANG_NHAP.md`: hướng dẫn cấu hình Google, Facebook và SMS OTP.
+- `docs/CAU_HINH_DANG_NHAP.md`: hướng dẫn đăng nhập email/mật khẩu, Google và Facebook.
 - `docs/KICH_BAN_KIEM_THU.md`: checklist kiểm thử đăng nhập, thành lập CLB, phân quyền và sự kiện.
+- `docs/HUONG_DAN_GIT_NHOM.md`: hướng dẫn từng bước cho thành viên tạo nhánh, commit và gửi Pull Request.
 
 ## 1. Công nghệ
 
@@ -25,8 +26,8 @@ ClubHub là ứng dụng web Fullstack dành cho môi trường câu lạc bộ 
 - Xem chi tiết CLB, sự kiện.
 
 ### Thành viên (Member)
-- Đăng ký/đăng nhập bằng email và mật khẩu, Google, Facebook hoặc số điện thoại xác minh OTP.
-- Hiện/ẩn mật khẩu bằng nút con mắt; liên kết thêm Google/Facebook/số điện thoại tại Hồ sơ cá nhân.
+- Đăng ký bằng email và mật khẩu; đăng nhập bằng email/số điện thoại và mật khẩu, Google hoặc Facebook.
+- Hiện/ẩn mật khẩu bằng nút con mắt; liên kết thêm Google/Facebook tại Hồ sơ cá nhân.
 - Gửi yêu cầu tham gia CLB.
 - Xem trạng thái yêu cầu: chờ duyệt, đã tham gia, bị từ chối.
 - Rút yêu cầu hoặc rời CLB (trừ Chủ nhiệm).
@@ -147,15 +148,11 @@ Thông tin mặc định chỉ áp dụng lần đầu tạo Admin. Nếu Admin 
 | Method | Endpoint | Ý nghĩa |
 |---|---|---|
 | POST | `/api/auth/register` | Tạo tài khoản |
-| POST | `/api/auth/login` | Đăng nhập email/mật khẩu và cấp JWT |
+| POST | `/api/auth/login` | Đăng nhập email/số điện thoại và mật khẩu, cấp JWT |
 | POST | `/api/auth/google` | Đăng nhập Google bằng ID token đã xác minh |
 | POST | `/api/auth/facebook` | Đăng nhập Facebook bằng access token đã xác minh |
-| POST | `/api/auth/phone/send-otp` | Gửi OTP SMS qua Twilio Verify |
-| POST | `/api/auth/phone/verify-otp` | Xác minh OTP và đăng nhập/tạo tài khoản |
 | POST | `/api/auth/google/link` | Liên kết Google vào tài khoản hiện tại |
 | POST | `/api/auth/facebook/link` | Liên kết Facebook vào tài khoản hiện tại |
-| POST | `/api/auth/phone/link/send-otp` | Gửi OTP liên kết số điện thoại |
-| POST | `/api/auth/phone/link/verify-otp` | Xác minh và liên kết số điện thoại |
 | GET | `/api/auth/me` | Lấy tài khoản hiện tại |
 | PATCH | `/api/auth/me` | Cập nhật tên hồ sơ |
 | GET | `/api/auth/me/summary` | Tổng quan thành viên và sự kiện sắp tới |
@@ -233,7 +230,7 @@ Thông tin mặc định chỉ áp dụng lần đầu tạo Admin. Nếu Admin 
 
 - Thành viên chỉ có thể được Ban chủ nhiệm thêm bằng email hoặc số điện thoại đã liên kết với tài khoản ClubHub. Tài khoản đó phải tồn tại trước.
 - Seed tạo Admin, 4 CLB và 4 sự kiện mẫu; không tạo sẵn tài khoản sinh viên. Hãy đăng ký tài khoản Member mới để thử luồng gửi yêu cầu tham gia.
-- QR check-in, upload ảnh thật, email thông báo và deploy chưa nằm trong phiên bản này. Google/Facebook/Twilio cần credentials riêng; xem `docs/CAU_HINH_DANG_NHAP.md`.
+- QR check-in, upload ảnh thật, email thông báo và deploy chưa nằm trong phiên bản này. Google/Facebook cần credentials riêng; xem `docs/CAU_HINH_DANG_NHAP.md`.
 
 ## 10. Quy trình demo các nghiệp vụ chính
 
@@ -247,18 +244,47 @@ Thông tin mặc định chỉ áp dụng lần đầu tạo Admin. Nếu Admin 
 
 Dùng hai profile trình duyệt riêng giúp kiểm thử đồng thời vai trò Admin và Member vì token được lưu trong `localStorage` của từng profile.
 
-## 11. Cấu hình đăng nhập ngoài (Google, Facebook, SMS)
+## 11. Cấu hình đăng nhập ngoài (Google, Facebook)
 
-Các provider đã có endpoint và giao diện, nhưng không thể hoạt động thực tế chỉ bằng cách tải source code. Hãy tự tạo credentials và cấu hình theo `docs/CAU_HINH_DANG_NHAP.md`. Giữ App Secret, Twilio Auth Token và JWT Secret ở server; tuyệt đối không đặt chúng trong biến `VITE_` hoặc commit `.env`.
+Google và Facebook cần credentials riêng mới hoạt động. Hãy cấu hình theo `docs/CAU_HINH_DANG_NHAP.md`. Giữ App Secret và JWT Secret ở server; tuyệt đối không đặt chúng trong biến `VITE_` hoặc commit `.env`.
 
-## 12. Gợi ý phân công nhóm 3–4 người theo đúng chức năng Fullstack
+## 12. Phân công nhóm 4 người theo yêu cầu BTL
 
-- **Thành viên 1 – Tài khoản và hồ sơ:** đăng ký/đăng nhập, JWT, bcrypt, AuthContext, cập nhật hồ sơ; trình bày cả màn hình và API Auth.
-- **Thành viên 2 – Câu lạc bộ và membership:** CRUD CLB, gửi yêu cầu tham gia, rút yêu cầu, duyệt/từ chối, thêm/xóa thành viên, vai trò trong CLB; trình bày React + API + Membership/Club schema.
-- **Thành viên 3 – Sự kiện và đăng ký:** CRUD sự kiện, tìm kiếm/lọc, đăng ký/hủy, kiểm tra sức chứa và điều kiện membership; trình bày React + Event API + Event schema.
-- **Thành viên 4 – Điểm danh và quản trị:** danh sách người đăng ký, điểm danh, dashboard thống kê, kiểm thử quy trình và README; trình bày màn hình quản trị + API + aggregation MongoDB.
+TV1–TV4 là nhãn tạm, thay bằng tên thành viên thật trước khi nộp. Theo yêu cầu trong slide, mỗi người phụ trách một chức năng xuyên suốt giao diện, API và dữ liệu; không chia nhóm thành frontend, backend và báo cáo. Mỗi phần dưới đây đều có luồng tạo, xem, cập nhật và xóa/hủy phù hợp với nghiệp vụ.
 
-Mỗi thành viên nên tạo nhánh riêng, commit theo chức năng mình hoàn thành và ghi rõ file/API phụ trách trong báo cáo. Không chia nhóm cứng thành “chỉ frontend” và “chỉ backend”, vì yêu cầu BTL là mỗi người giải thích được phần chức năng của mình xuyên suốt giao diện, API và dữ liệu.
+Hướng dẫn thao tác GitHub cho người mới: `docs/HUONG_DAN_GIT_NHOM.md`.
+
+### TV1 (trưởng nhóm) – Hồ sơ thành lập và quản trị câu lạc bộ
+
+- **Frontend:** `client/src/pages/ClubApplicationForm.jsx`, `MyClubApplications.jsx`, `AdminClubApplications.jsx`; phần tab **Hồ sơ thành lập** và **Câu lạc bộ** trong `Dashboard.jsx`.
+- **API và dữ liệu:** `server/src/routes/clubApplication.routes.js`; các endpoint quản trị CLB trong `club.routes.js`; `ClubApplication.js` và `Club.js`.
+- **Phạm vi CRUD:** gửi hồ sơ; xem hồ sơ của mình và danh sách chờ duyệt; cập nhật quyết định/ghi chú xét duyệt và thông tin hoặc trạng thái CLB; xóa CLB khi cần. Duyệt hồ sơ sẽ tạo CLB và gán người đề xuất làm Chủ nhiệm theo nghiệp vụ hiện có.
+- **Phần dùng chung:** thống nhất hợp đồng API, rà soát quyền truy cập và tích hợp các nhánh; mỗi thành viên vẫn tự triển khai giao diện, endpoint và dữ liệu cho chức năng được giao.
+
+### TV2 – Thành viên và vai trò trong câu lạc bộ
+
+- **Frontend:** phần tham gia và quản lý thành viên trong `client/src/pages/ClubDetail.jsx`; phần danh sách CLB đã tham gia trong `MyActivities.jsx`.
+- **API và dữ liệu:** các endpoint join, memberships và members trong `server/src/routes/club.routes.js`; `server/src/models/Membership.js`.
+- **Phạm vi CRUD:** tạo yêu cầu tham gia hoặc để Ban chủ nhiệm thêm thành viên; xem danh sách và trạng thái; duyệt/từ chối, đổi vai trò hoặc chuyển quyền Chủ nhiệm; rút yêu cầu, rời CLB hoặc xóa thành viên theo quyền.
+
+### TV3 – Danh mục và quản lý sự kiện
+
+- **Frontend:** `client/src/pages/Events.jsx`; phần tạo/sửa sự kiện của CLB trong `ClubDetail.jsx`; tab **Sự kiện** trong `Dashboard.jsx`.
+- **API và dữ liệu:** endpoint đọc danh mục và CRUD sự kiện trong `server/src/routes/event.routes.js`; các trường thông tin sự kiện trong `server/src/models/Event.js`.
+- **Phạm vi CRUD:** tạo, xem/tìm kiếm/lọc, cập nhật và xóa sự kiện; kiểm tra dữ liệu đầu vào, sức chứa, trạng thái và quyền của Admin/Chủ nhiệm/Điều phối viên.
+
+### TV4 – Đăng ký, điểm danh và lịch sử hoạt động
+
+- **Frontend:** phần đăng ký/điểm danh trong `client/src/pages/EventDetail.jsx`; phần lịch sử sự kiện trong `MyActivities.jsx`; tab **Tổng quan** trong `Dashboard.jsx`.
+- **API và dữ liệu:** các endpoint đăng ký, hủy đăng ký, danh sách người đăng ký, điểm danh và thống kê trong `server/src/routes/event.routes.js` và `dashboard.routes.js`; trường registrations/attendance trong `Event.js`.
+- **Phạm vi CRUD:** tạo lượt đăng ký; xem danh sách và lịch sử; cập nhật trạng thái có mặt; hủy/xóa lượt đăng ký. Kiểm tra sức chứa, sự kiện đã bắt đầu và điều kiện thành viên trước khi cho đăng ký.
+
+### Cách phối hợp và ghi nhận đóng góp
+
+- Trong tuần đầu, cả nhóm thống nhất endpoint, mã trạng thái, quan hệ collection và cách kiểm tra quyền trước khi chia nhánh.
+- `Dashboard.jsx`, `ClubDetail.jsx`, `MyActivities.jsx`, `event.routes.js` và `Event.js` có nhiều nghiệp vụ dùng chung. Các thành viên chỉ sửa phần thuộc chức năng của mình, báo trước khi chạm vùng giao nhau và tạo commit riêng theo nghiệp vụ; TV1 tích hợp sau khi review.
+- Mỗi người commit cả phần giao diện, API, dữ liệu/kiểm tra quyền và cập nhật README hoặc hướng dẫn demo cho chức năng của mình. Có thể dùng tiền tố commit `feat(tv1-clubs):`, `feat(tv2-memberships):`, `feat(tv3-events):`, `feat(tv4-registration):` để đối chiếu lịch sử Git với bảng phân công.
+- Khi bảo vệ, mỗi thành viên trình bày được luồng của mình từ thao tác trên React, request/response REST đến collection MongoDB và giải thích phần mình đã commit.
 
 ---
 
@@ -286,25 +312,20 @@ Người đề xuất CLB **không** được nâng thành Admin toàn website. 
 - **Email/mật khẩu**: đăng ký và đăng nhập truyền thống; bcrypt lưu password hash.
 - **Google**: frontend Google Identity Services nhận ID token; backend xác minh token với Google, kiểm tra đúng `GOOGLE_CLIENT_ID` và email đã xác minh. Tài khoản mới được tạo khi chưa có danh tính Google tương ứng. Nếu email đã có tài khoản mật khẩu nhưng email chưa xác minh, người dùng phải đăng nhập tài khoản đó trước rồi chủ động liên kết Google trong Hồ sơ để tránh chiếm quyền tài khoản bằng email chưa xác minh.
 - **Facebook**: frontend Facebook SDK nhận access token; backend xác minh token qua Graph API v26.0, kiểm tra đúng Facebook App ID và lấy hồ sơ có email. Cần cấp quyền `public_profile,email`.
-- **Số điện thoại**: gửi OTP SMS qua Twilio Verify; chỉ tạo tài khoản/đăng nhập sau khi Twilio trả trạng thái `approved`. Trong trang Hồ sơ, người dùng đã đăng nhập cũng có thể liên kết số điện thoại bằng OTP. Tài khoản phone-only dùng email nội bộ `.invalid` không hiển thị cho người dùng; khi liên kết Google/Facebook thành công, email xác minh sẽ thay thế email nội bộ.
+- **Số điện thoại**: tài khoản đã có số điện thoại có thể đăng nhập bằng số điện thoại và mật khẩu. Đăng ký mới sử dụng email và mật khẩu.
 - **Hiện/ẩn mật khẩu**: nút con mắt ở trường mật khẩu trên trang xác thực.
 
 ### Cấu hình nhà cung cấp xác thực
 1. Copy `server/.env.example` thành `server/.env`; copy `client/.env.example` thành `client/.env`.
 2. Google: tạo OAuth 2.0 Client ID loại Web trong Google Cloud Console; khai báo `http://localhost:5173` trong Authorized JavaScript origins. Đặt cùng Client ID vào `GOOGLE_CLIENT_ID` ở server và `VITE_GOOGLE_CLIENT_ID` ở client.
 3. Facebook: tạo ứng dụng tại Meta for Developers, bật Facebook Login, thêm `localhost` vào App Domains và `http://localhost:5173` vào Valid OAuth Redirect URIs nếu dashboard yêu cầu. Đặt App ID ở cả `FACEBOOK_APP_ID` và `VITE_FACEBOOK_APP_ID`; App Secret chỉ đặt ở server.
-4. SMS: tạo Twilio Verify Service, đặt `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` ở server. Số điện thoại nhập theo chuẩn E.164. Tài khoản Twilio thử nghiệm chỉ gửi được tới số đã xác minh trong Twilio.
-5. Khởi động lại cả frontend và backend sau khi thay đổi file `.env`.
+4. Khởi động lại cả frontend và backend sau khi thay đổi file `.env`.
 
-Nếu không cấu hình credentials, các nút Google/Facebook hiển thị trạng thái chưa cấu hình và API SMS trả về lỗi 503 có giải thích. Không có OTP giả hoặc đăng nhập giả lập.
+Nếu không cấu hình credentials, các nút Google/Facebook hiển thị trạng thái chưa cấu hình.
 
 ### API bổ sung V3
 - `POST /api/auth/google` – xác minh Google ID token.
 - `POST /api/auth/facebook` – xác minh Facebook access token.
-- `POST /api/auth/phone/send-otp` – gửi mã OTP SMS.
-- `POST /api/auth/phone/verify-otp` – xác minh OTP và đăng nhập/tạo tài khoản.
-- `POST /api/auth/phone/link/send-otp` – gửi OTP liên kết số điện thoại vào tài khoản đang đăng nhập.
-- `POST /api/auth/phone/link/verify-otp` – xác minh và liên kết số điện thoại.
 - `POST /api/auth/google/link` và `/api/auth/facebook/link` – liên kết nhà cung cấp xã hội vào tài khoản hiện tại.
 - `POST /api/club-applications` – gửi hồ sơ xin thành lập CLB.
 - `GET /api/club-applications/mine` – xem hồ sơ của bản thân.
@@ -313,9 +334,9 @@ Nếu không cấu hình credentials, các nút Google/Facebook hiển thị tr�
 - `POST /api/clubs` – không còn tạo CLB trực tiếp; trả 409 và yêu cầu qua quy trình hồ sơ.
 
 ### Bảo mật và vận hành
-- Không đưa `FACEBOOK_APP_SECRET`, `TWILIO_AUTH_TOKEN`, `JWT_SECRET` lên frontend hoặc Git.
+- Không đưa `FACEBOOK_APP_SECRET`, `JWT_SECRET` lên frontend hoặc Git.
 - Dùng HTTPS ở production; cấu hình đúng CORS và domain OAuth.
 - Thay mật khẩu tài khoản seed, không dùng `admin@clubhub.local` khi deploy công khai.
-- Các nút OAuth/SMS chỉ hoạt động sau khi cấu hình thông tin nhà cung cấp hợp lệ.
+- Các nút OAuth chỉ hoạt động sau khi cấu hình thông tin nhà cung cấp hợp lệ.
 - Tài khoản Google/Facebook mới được tạo từ provider đã xác minh. Với tài khoản mật khẩu chưa có xác minh email hoặc tài khoản phone-only, người dùng đăng nhập vào tài khoản hiện tại rồi chủ động liên kết provider ở Hồ sơ. Điều này tránh tự động ghép tài khoản chỉ dựa trên email do người đăng ký chưa xác minh khai báo. Không cho client tự gửi `role`.
 - Meta Graph API được đặt ở v26.0 trong mã nguồn; kiểm tra và cập nhật phiên bản định kỳ theo lịch sunset của Meta.
